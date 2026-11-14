@@ -1,20 +1,45 @@
-# RaktSetu — blood dispatch assistant
+# RaktSetu
 
-A hospital needs blood. The portal says a nearby bank has 4 units of O-. The
-listing is 31 hours old, and the bank ran out yesterday. RaktSetu is a demo of
-the step that finds that out: it searches nearby blood banks, checks each
-listing by voice, and proposes holds that a person at the hospital approves.
+**Voice AI that checks whether a blood bank's listed stock is still true, before a hospital sends someone to collect it.**
 
-Built for the Gnani.ai Great Indian AI Internship Challenge 2026 by Anshull
-Mishra and Agnesh M P. The project was started by Agnesh M P; the original
-repository is [`agneshmp07/raktsetu`](https://github.com/agneshmp07/raktsetu),
-and its commit history is kept in this one.
+[![tests](https://github.com/anshullmishra-png/raktsetu-gnani/actions/workflows/tests.yml/badge.svg)](https://github.com/anshullmishra-png/raktsetu-gnani/actions/workflows/tests.yml)
 
-Live demo: https://raktsetu-gnani.vercel.app
+[Live demo](https://raktsetu-gnani.vercel.app) (its home page plays a narrated demo video) · All data is synthetic
 
-**All data is synthetic.** The 55 blood banks, 8 hospitals, donors, stock
-levels and phone numbers are invented. No real call is placed anywhere, and no
-patient data is collected or stored.
+Built for the Gnani.ai Great Indian AI Internship Challenge 2026 by Anshull Mishra and Agnesh M P. The project was started by Agnesh M P; the original repository is [`agneshmp07/raktsetu`](https://github.com/agneshmp07/raktsetu), and its commit history is kept in this one.
+
+![A hospital asks for O− blood, approves a proposed hold, and the bank's spoken reply cancels it](docs/raktsetu-demo.gif)
+
+## The problem
+
+A portal says a nearby bank has 4 units of O−. The listing is 31 hours old and the bank ran out yesterday. Today someone phones each bank, one at a time, while a family waits.
+
+## What I decided
+
+- **The model can propose a hold, never place one.** Only a person at the hospital can approve it.
+- **Blood-group compatibility is a table in code,** not a model's judgement.
+- **No patient data at all:** a request has no patient field.
+
+[Why it works this way: the decision log](docs/DECISIONS.md)
+
+## Did it work?
+
+16 offline tests (compatibility table, redaction, prompt injection) run on every push, and 19 more pass against the live site and database: 35 of 35. The first eval run caught a real bug: name redaction failed on lowercase transcripts, and was fixed. Accuracy on real human voices, Hindi and Kannada is **not measured yet** (see [Eval results](#eval-results)).
+
+## What it doesn't solve
+
+India's e-RaktKosh already lists stock; stale listings are the real problem. Blood still needs a doctor's requisition and a crossmatch, and a real hold needs the bank's agreement. More in [What this does not solve](#what-this-does-not-solve).
+
+## Try it in 60 seconds
+
+1. Open the [hospital page](https://raktsetu-gnani.vercel.app/hospital).
+2. Pick Namma Arogya Hospital, O−, 2 units, and press **Find blood**. No patient details are asked for.
+3. Watch the map and the call log: stale listings fail.
+4. Press **Approve hold** on a proposed hold. Nothing is reserved until you do.
+
+---
+
+*Everything below is the technical detail: what it does, the Gnani models, architecture, guardrails, evals and setup.*
 
 ## What it does
 
